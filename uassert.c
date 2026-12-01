@@ -20,7 +20,7 @@
 #include <ssys.h>
 #include <ustring.h>
 
-void
+u8
 __assert_fail(
     const u8 *expr,
     const u8 *file,
@@ -44,4 +44,6 @@ __assert_fail(
     write(STDERR, (const u8*) "\n", 1, status);
 
     abort();
+
+    return 0;
 }

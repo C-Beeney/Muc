@@ -18,15 +18,18 @@
 
 #include <acli.h>
 #include <ssys.h>
+#include <uconio.h>
+#include <ustring.h>
+#include <uassert.h>
 
 /**
  * @brief Initialise collection iterator.
  * 
  * Prepare iterator for iteration over a named CLI collection.
  * 
- * @param it        [out] Iterator to initialize
- * @param ctx       [in]  Callback context
- * @param name      [in]  Collection name (e.g., "with", "as")
+ * @param it   [out] Iterator to initialize
+ * @param ctx  [in]  Callback context
+ * @param name [in]  Collection name (e.g., "with", "as")
  * 
  * @return OK on success, or COLLECTION_NOT_FOUND on failure.
  * 
@@ -35,163 +38,164 @@
  * @see cli_collection_next, cli_collection_reset, cli_collection_change
  */
 enum status
-cli_collection_begin(
-        struct CliCollectionIterator it[1],
-        const struct CliCallbackContext ctx[1],
-        const u8 *name
+collection_begin(
+	struct CliCollectionIterator    it [1],
+	const struct CliCallbackContext ctx[1],
+	const u8 name[]
 ) {
-        u8 idx;
+	u8 idx;
 
-        assert(it);
-        assert(ctx);
-        assert(ctx->owned);
-        assert(ctx->owned->counter);
-        assert(ctx->owned->counter->collection);
+	assert(null != it);
+	assert(null != ctx);
+	assert(null != ctx->owned);
+	assert(null != ctx->owned->counter);
+	assert(null != name);
 
-        assert(name);
+	assert(null != ctx->owned->collection);
 
-        assert(ctx->owned->collection);
+	it->chunk = 0;
+	it->offset = 0;
+	it->ctx = ctx;
+	it->collection = null;
 
-        it->chunk = 0;
-        it->offset = 0;
-        it->ctx = ctx;
-        it->collection = null;
+	for (idx = 0; idx < ctx->owned->counter->collection; ++idx) {
+		const struct CliCollection *collection =
+				ctx->owned->collection + idx;
 
-        for(idx=0;idx<ctx->owned->counter->collection;++idx) {
-                const struct CliCollection *collection =
-                        ctx->owned->collection + idx;
+		assert(collection->name);
 
-                assert(collection->name);
+		if (OK == streq(collection->name, name)) {
+			it->collection = collection;
+			break;
+		}
+	}
 
-                if(streq(collection->name, name)) {
-                        it->collection = collection;
-                        break;
-                }
-        }
+	if (idx == ctx->owned->counter->collection) {
+		return COLLECTION_NOT_FOUND;
+	}
 
-        if(idx == ctx->owned->counter->collection) {
-                return COLLECTION_NOT_FOUND;
-        }
+	assert(null != it->collection);
+	assert(null != it->collection->name);
 
-        assert(null != it->collection);
-        assert(null != it->collection->name);
-
-        return OK;
+	return OK;
 }
 
 const u8*
-cli_collection_next(
-        struct CliCollectionIterator it[1]
+collection_next(
+	struct CliCollectionIterator it[1]
 ) {
-        u32 index;
+	u32 index;
 
-        assert(it);
-        assert(it->collection);
-        assert(it->collection->start);
-        assert(it->chunk < it->collection->starts);
-        assert(it->collection->start[it->chunk]);
+	assert(null != it);
+	assert(null != it->collection);
+	assert(null != it->collection->start);
+	assert(it->chunk < it->collection->starts);
+	assert(it->collection->start[it->chunk] <= U32_MAX - it->offset);
+	index = it->collection->start[it->chunk] + it->offset;
 
-        assert(it->collection->start[it->chunk] <= U32_MAX - it->offset);
-        index = it->collection->start[it->chunk] + it->offset;
+	assert(null != it->ctx);
+	assert(null != it->ctx->arg);
+	assert(index <= it->ctx->arg->count);
+	assert(null != it->ctx->arg->args);
 
-        assert(it->ctx);
-        assert(it->ctx->arg);
-        assert(index <= it->ctx->arg->count);
-        assert(it->ctx->arg->args);
-        
-        #ifndef NDEBUG
-                if(index != it->ctx->arg->count) {
-                        assert(it->ctx->arg->args[index]);
-                        assert(it->ctx->arg->args[index][0]);
-                }
-        #endif/*NDEBUG*/
-        
-        if(index == it->ctx->arg->count ||
-                it->ctx->arg->args[index][0]=='-') {
+	assert(index != it->ctx->arg->count || it->ctx->arg->args[index]);
+	assert(index != it->ctx->arg->count ||
+			it->ctx->arg->args[index][0]);
 
-                it->offset = 0;
-                ++it->chunk;
+	if (index == it->ctx->arg->count ||
+			it->ctx->arg->args[index][0]=='-') {
+		it->offset = 0;
+		++it->chunk;
 
-                if(it->chunk == it->collection->starts) {
-                        return null;
-                }
+		if (it->chunk == it->collection->starts) {
+			return null;
+		}
 
-                index = it->collection->start[it->chunk];
-                assert(index < it->ctx->arg->count);
-        }
-        
-        assert(it->offset < U16_MAX);
-        ++it->offset;
+		index = it->collection->start[it->chunk];
+		assert(index < it->ctx->arg->count);
+	}
 
-        #ifndef NDEBUG
-                if(index != it->ctx->arg->count) {
-                        assert(it->ctx->arg->args[index]);
-                        assert(it->ctx->arg->args[index][0]);
-                }
-        #endif/*NDEBUG*/
+	assert(it->offset < U16_MAX);
+	++it->offset;
 
-        assert(it->ctx->arg->args[index][0]!='-');
+	assert(index != it->ctx->arg->count || it->ctx->arg->args[index]);
+	assert(index != it->ctx->arg->count ||
+			it->ctx->arg->args[index][0]);
 
-        return it->ctx->arg->args[index];
+	assert('-' != it->ctx->arg->args[index][0]);
+
+	return it->ctx->arg->args[index];
 }
 
 void
-cli_collection_reset(
-        struct CliCollectionIterator it[1]
+collection_reset(
+	struct CliCollectionIterator it[1]
 ) {
-        assert(it);
-        it->chunk = 0;
-        it->offset = 0;
+	assert(null != it);
+
+	it->chunk = it->offset = 0;
 }
 
 enum status
-cli_collection_change(
-        struct CliCollectionIterator *it,
-        const u8 *name
+collection_change(
+	struct CliCollectionIterator *it,
+	const u8 *name
 ) {
-        enum status status;
+	enum status status;
 
-        assert(it);
-        assert(it->ctx);
-        assert(name);
+	assert(null != it);
+	assert(null != it->ctx);
+	assert(null != name);
 
-        status = cli_collection_begin(it, it->ctx, name);
-        return status;
+	status = collection_begin(it, it->ctx, name);
+	return status;
 }
 
 u8
-cli_toggle_get(
+toggle_get(
         const struct CliCallbackContext ctx[1],
         const u8 *name
 ) {
-        umax idx;
+	umax i;
 
-        assert(ctx);
-        assert(name);
+	assert(null != ctx);
+	assert(null != name);
 
-        assert(ctx->owned);
-        assert(ctx->owned->counter);
-        assert(ctx->owned->toggle);
+	assert(null != ctx->owned);
+	assert(null != ctx->owned->counter);
+	assert(null != ctx->owned->toggle);
 
-        for(idx = 0; idx < ctx->owned->counter->toggle; ++idx) {
-                assert(null != ctx->owned->toggle + idx);
-                assert(null != ctx->owned->toggle[idx].name);
+	for(i = 0; i < ctx->owned->counter->toggle; ++i) {
+		assert(null != ctx->owned->toggle + i);
 
-                if(streq(ctx->owned->toggle[idx].name, name)) {
-                        assert(ctx->owned->toggle[idx].value == 0 ||
-                                ctx->owned->toggle[idx].value == 1);
-                        return ctx->owned->toggle[idx].value;
-                }
-        }
+		const struct CliToggle *this = ctx->owned->toggle + i;
+		
+		assert(null != this->name);
 
-        assert(0 && "Toggle name not found.");
-        return 0;
+		if(OK == streq(this->name, name)) {
+			assert(this->value == 0 ||
+					this->value == 1);
+			return this->value;
+		}
+	}
+
+
+	printerrln(b"Toggle name not found.");
+	abort();
+
+	return unreachable;
 }
 
 void
-cli_execute_callback(
-        struct CliCallback callback[1],
-        u8                 rc     [1]
+execute_callback(
+	struct CliCallback callback[1],
+	enum status        status  [1]
 ) {
-        callback->callback(callback->context, rc);
+
+	assert(null != callback);
+	assert(null != callback->callback);
+	assert(null != callback->context);
+	assert(null != status);
+
+	callback->callback(callback->context, status);
 }

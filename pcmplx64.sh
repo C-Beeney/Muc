@@ -23,9 +23,9 @@ clang \
     -flto -static -Wl,--gc-sections \
     -Oz -s \
     -nostdlib -nostdinc -nostartfiles \
-    -I.\
+    -I. \
     -Weverything -Wno-reserved-identifier -Wno-empty-translation-unit \
-    -Wno-unsafe-buffer-usage -Wno-c++-keyword -Wno-c2y-extensions\
+    -Wno-unsafe-buffer-usage -Wno-c++-keyword -Wno-c2y-extensions \
     -ffreestanding -ffunction-sections -fdata-sections \
     -fvisibility=hidden -fno-stack-check -fno-pic -fno-pie \
     -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-exceptions \

@@ -28,33 +28,32 @@ static void prime_context(struct CliContext cli_context[1])
 {
         union CliResourceValue cli_generic_value;
         cli_generic_value.string = b"A very alpha version!";
-
-        cli_register_collection (cli_context, b"with");
-        cli_register_collection (cli_context, b"as");
-        cli_register_toggle     (cli_context, b"quiet");
-        cli_register_action     (cli_context, b"test" , muc_test);
-        cli_register_resource   (cli_context, b"program:version",
+        register_collection (cli_context, b"with");
+        register_collection (cli_context, b"as");
+        register_toggle     (cli_context, b"quiet");
+        register_action     (cli_context, b"test" , muc_test);
+        register_resource   (cli_context, b"program:version",
                 resource_string,
                 cli_generic_value);
-        cli_register_verify(cli_context);
+        register_verify(cli_context);
 }
 
 s8 main(const s32 argc, const u8 *argv[], const u8 *env[])
 {
-        u8 rc[1] = {0};
+        enum status status[1] = {OK};
         struct CliContext cli_context[1];
         const volatile u8 hang = 1;
         struct CliCallback callback;
 
-        cli_init_context(cli_context);
+        init_context(cli_context);
 
-        cli_register_args(cli_context, argv, (const s32)argc);
+        register_args(cli_context, argv, argc);
 
         prime_context(cli_context);
 
         printdbgln(b"Parsing initial arguments...");
-        cli_parse_init(cli_context, rc);
-        if(0 != *rc) {
+        parse_init(cli_context, status);
+        if(OK != *status) {
                 printerrln(b"Failed to parse initial arguments.");
                 return 1;
         } else {
@@ -62,8 +61,8 @@ s8 main(const s32 argc, const u8 *argv[], const u8 *env[])
         }
 
         printdbgln(b"Parsing callback arguments...");
-        cli_parse_callback(cli_context, &callback, rc);
-        if(0 != *rc) {
+        parse_callback(cli_context, &callback, status);
+        if(OK != *status) {
                 printerrln(b"Failed to parse callback arguments.");
                 return 1;
         } else {
@@ -71,11 +70,11 @@ s8 main(const s32 argc, const u8 *argv[], const u8 *env[])
         }
 
         printdbgln(b"Executing callbacks...");
-        callback.callback(callback.context, rc);
+        callback.callback(callback.context, status);
 
 
         /*cli_execute_callback(cli_context, rc);*/
-        if(0 != *rc) {
+        if(0 != *status) {
                 printerrln(b"Failed to execute callback.");
                 return 1;
         } else {

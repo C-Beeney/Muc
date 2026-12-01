@@ -19,8 +19,9 @@
 #ifndef USTRING_H
 #define USTRING_H
 #include <stypes.h>
+#include <ssys.h>
 
 umax strlen(const u8 *buffer);
-u8 streq(const u8 *buffer0, const u8 *buffer1);
+enum status streq(const u8 bstr0[], const u8 bstr1[]);
 u8* itoa(smax i, u8 *buffer);
 #endif/*USTRING_H*/

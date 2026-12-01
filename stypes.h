@@ -302,4 +302,9 @@
 
         #define null ((void*)0)
 
+        /* For non-void functions where the end is unreachable to concisely
+         * silence errors.
+         */
+        #define unreachable 0
+
 #endif /* PORTABLE_TYPES_H */

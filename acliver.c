@@ -17,121 +17,162 @@
 |---------------------------------------------------------------------------*/
 
 #include <acli.h>
+#include <uassert.h>
+#include <ustring.h>
+#include <uconio.h>
 
+/**
+ * @brief Verify user-initialisation of CLI registers.
+ * 
+ * Make sure user-initialisation of CLI registers aligns with configurations
+ * defined within ccli.h, and ensure no expected values equal null.
+ * 
+ * @param context       [in] CLI Context to verify
+ * 
+ * @note This is a debug function. To disable, compile with NDEBUG.
+ */
 void
-cli_register_verify(
-        const struct CliContext context[1]
+register_verify(
+	const struct CliContext context[1]
 ) {
-        umax index;
+	umax index;
 
-        assert(context->registry->counter->action
-                        == CLI_ACTION_COUNT);
-        assert(context->registry->counter->collection
-                        == CLI_COLLECTION_COUNT);
-        assert(context->registry->counter->resource
-                        == CLI_RESOURCE_COUNT);
-        assert(context->registry->counter->toggle
-                        == CLI_TOGGLE_COUNT);
+	const struct CliRegistry *registry;
+	const struct CliRegistryCounters *counter;
 
+	assert(context);
 
-        for(    index = 0;
-                index < context->registry->counter->action;
-                ++index
-        ) {
-                assert(context->registry->action[index].name);
-                assert(context->registry->action[index].callback);
-        }
+	assert(context->registry);
+	registry = context->registry;
 
-        for(    index = 0;
-                index < context->registry->counter->collection;
-                ++index
-        ) {
-                assert(context->registry->collection[index].name);
-        }
+	assert(registry->counter);
+	counter = registry->counter;
 
-        for(    index = 0;
-                index < context->registry->counter->resource;
-                ++index
-        ) {
-                assert(context->registry->resource[index].name);
-        }
+	assert(counter->action     == CLI_ACTION_COUNT);
+	assert(counter->collection == CLI_COLLECTION_COUNT);
+	assert(counter->resource   == CLI_RESOURCE_COUNT);
+	assert(counter->toggle     == CLI_TOGGLE_COUNT);
 
-        for(    index = 0;
-                index < context->registry->counter->toggle;
-                ++index
-        ) {
-                assert(context->registry->toggle[index].name);
-        }
+	assert(registry->action);
+	assert(registry->collection);
+	assert(registry->resource);
+	assert(registry->toggle);
+
+	for (index = 0; index < counter->action; ++index) {
+		assert(registry->action[index].name);
+		assert(registry->action[index].callback);
+	}
+
+	for (index = 0; index < counter->collection; ++index) {
+		assert(registry->collection[index].name);
+	}
+
+	for (index = 0; index < counter->resource; ++index) {
+		assert(registry->resource[index].name);
+	}
+
+	for(index = 0; index < counter->toggle; ++index) {
+		assert(registry->toggle[index].name);
+	}
 }
 
 void
-cli_verify_action_tag(
-        const struct CliRegistry registry[1],
-        const u8               name        [] ,
-        u8                     rc          [1]
+verify_action_tag(
+	const struct CliRegistry registry[1],
+	const u8                 name    [] ,
+	enum status              rc      [1]
 ) {
-        const struct CliAction *actions = registry->action;
-        umax action_index_max = registry->counter->action;
-        umax index;
+	const struct CliAction *action;
+	const struct CliRegistryCounters *counter;
+	umax index;
 
-        assert(name[0] == '-' && name[1] == '-');
+	assert(registry);
 
-        *rc = 0;
+	assert(registry->action);
+	action = registry->action;
+	
+	assert(registry->counter);
+	counter = registry->counter;
 
-        for(    index = 0;
-                index < action_index_max;
-                ++index
-        ) {
-                *rc = streq(actions[index].name, name + 2);
-                if (*rc) { return; }
-        }
+	assert(name);
+	assert('-' == name[0] && '-' == name[1]);
+
+	*rc = OK;
+
+	for (index = 0; index < counter->action; ++index) {
+		*rc = streq(action[index].name, name + 2);
+		if (OK == *rc) {
+			return;
+		}
+	}
 }
 
 void
-cli_verify_collection_tag(
-        const struct CliRegistry   registry [1],
-        const u8                   name     [] ,
-        u8                         rc       [1]
+verify_collection_tag(
+	const struct CliRegistry   registry [1],
+	const u8                   name     [] ,
+	enum status                status   [1]
 ) {
-        const struct CliCollection *collections = registry->collection;
-        umax collection_index_max = registry->counter->collection;
-        umax index;
+	const struct CliCollection *collections;
+	const struct CliRegistryCounters *counter;
+	umax index;
 
-        *rc = 0;
+	assert(null != registry);
+	assert(null != name);
+	assert(null != status);
 
-        if(name[0] != '-' || name[1] != '-') {
-                *rc = 1;
-                return;
-        }
+	assert(null != registry->collection);
+	collections = registry->collection;
 
-        for (   index = 0;
-                index < collection_index_max;
-                ++index
-        ) {
-                *rc = streq(collections[index].name, name + 2);
-                if (*rc) { return; }
-        }
+	assert(null != registry->counter);
+	counter = registry->counter;
+
+	*status = !OK;
+
+	if ('-' != name[0] || '-' != name[1]) {
+		return;
+	}
+
+	for (index = 0; index < counter->collection; ++index) {
+		*status = streq(collections[index].name, name + 2);
+		if (OK == *status) {
+			print(b"Test: ");
+			print(collections[index].name);
+			print(b" : ");
+			println(name + 2);
+			return;
+		}
+	}
 }
 
 void
-cli_verify_toggle_tag(
-        const struct CliRegistry registry    [1],
-        const u8                 name        [] ,
-        u8                       rc          [1]
+verify_toggle_tag(
+	const struct CliRegistry registry    [1],
+	const u8                 name        [] ,
+	enum status              status      [1]
 ) {
-        const struct CliToggle *toggles = registry->toggle;
-        umax toggle_index_max = registry->counter->toggle;
-        umax index;
+	const struct CliToggle *toggles;
+	const struct CliRegistryCounters *counter;
+	umax index;
 
-        assert(name[0] == '-' && name[1] == '-');
+	assert(null != registry);
+	assert(null != name);
+	assert(null != status);
 
-        *rc = 0;
+	assert(registry->toggle);
+	toggles = registry->toggle;
 
-        for(    index = 0;
-                index < toggle_index_max;
-                ++index
-        ) {
-                *rc = streq(toggles[index].name, name + 2);
-                if (*rc) { return; }
-        }
+	assert(registry->counter);
+	counter = registry->counter;
+
+	*status = !OK;
+
+	if ('-' != name[0] || '-' != name[1]) {
+		return;
+	}
+
+	for (index = 0; index < counter->toggle; ++index) {
+		*status = streq(toggles[index].name, name + 2);
+		if (OK == *status) { return; }
+	}
 }

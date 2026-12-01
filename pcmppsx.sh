@@ -22,7 +22,7 @@ set -xe
 
 mkdir temp && cd temp
 
-cc -c -x c ../a*.c ../m*.c -I.. -imacros ../scompat.h $@ -Wall -Wextra -pedantic -Wno-empty-translation-unit
+cc -c -x c ../ustring.c ../a*.c ../m*.c -I.. -imacros ../scompat.h $@ -Wall -Wextra -pedantic -Wno-empty-translation-unit
 
 cd -
 

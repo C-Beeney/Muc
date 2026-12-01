@@ -19,38 +19,48 @@
 #include <ustring.h>
 #include <uassert.h>
 
-/* TODO: Remove all UB for future MISRA compliance */
+/**
+ * @return The number of bytes between bstr and the next null byte.
+ */
 umax
 strlen(
-        const u8 *buffer
+	const u8 bstr[]
 ) {
-        umax len = UMAX_MAX;
-        assert(buffer);
-        while(buffer[++len]);
-        return len;
+	umax len = 0;
+
+	assert(null != bstr);
+
+	while ('\0' != bstr[len]) {
+		assert(len < UMAX_MAX);
+		len += 1;
+	}
+
+	return len;
 }
 
-u8
+/**
+ * @brief compare two null-terminated byte-strings.
+ * 
+ * @return OK if equal, else !OK
+ */
+enum status
 streq(
-        const u8 *buffer0,
-        const u8 *buffer1
+	const u8 bstr0[],
+	const u8 bstr1[]
 ) {
-        umax idx = 0;
+	umax idx = 0;
 
-        assert(buffer0);
-        assert(buffer1);
+	assert(bstr0);
+	assert(bstr1);
 
-        while(
-                buffer0[idx] && buffer1[idx] &&
-                buffer0[idx] == buffer1[idx]
-        ) ++idx;
-
-        return (
-                buffer0[idx] ==
-                buffer1[idx]
-        );
+	while ('\0' != bstr0[idx] && bstr0[idx] == bstr1[idx]) {
+		++idx;
+	}
+	
+	return bstr0[idx] == bstr1[idx] ? OK : !OK;
 }
 
+/* TODO: My own impl. */
 u8*
 itoa(
     smax i  ,

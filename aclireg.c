@@ -18,8 +18,10 @@
 
 #include <acli.h>
 
+#include <uassert.h>
+
 void
-cli_init_context(
+init_context(
         struct CliContext context[1]
 ) {
         assert(context);
@@ -40,7 +42,7 @@ cli_init_context(
 }
 
 void
-cli_register_toggle(
+register_toggle(
         struct CliContext context[1],
         const u8          name[]
 ) {
@@ -63,7 +65,7 @@ cli_register_toggle(
 }
 
 void
-cli_register_collection(
+register_collection(
         struct CliContext context[1],
         const u8          name[]
 ) {
@@ -87,7 +89,7 @@ cli_register_collection(
 }
 
 void
-cli_register_action(
+register_action(
         struct CliContext context[1],
         const u8          name[],
         const CliCallbackFunction callback
@@ -114,7 +116,7 @@ cli_register_action(
 }
 
 void
-cli_register_resource(
+register_resource(
         struct CliContext     context[1],
         const u8              name[],
         const enum CliResourceType   type,
@@ -144,7 +146,8 @@ cli_register_resource(
         this->value->value = value;
 }
 
-void cli_register_args(
+void
+register_args(
         struct CliContext context[1],
         const u8         *argv    [],
         const s32         argc

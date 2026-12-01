@@ -21,23 +21,23 @@
 #include <uconio.h>
 #include <ssys.h>
 
-void muc_test(const struct CliCallbackContext *ctx, u8 *rc)
+void muc_test(const struct CliCallbackContext *ctx, enum status *status)
 {
         struct CliCollectionIterator it[1];
         const u8 *buf;
 
-        cli_collection_begin(it, ctx, b"with");
+        collection_begin(it, ctx, b"with");
 
-        while((buf = cli_collection_next(it))) {
+        while((buf = collection_next(it))) {
                 println(buf);
         }
 
-        cli_collection_change(it, b"as");
+        collection_change(it, b"as");
 
-        while((buf = cli_collection_next(it))) {
+        while((buf = collection_next(it))) {
                 println(buf);
         }
-        println(b(cli_toggle_get(ctx, b"quiet") ? "YES" : "NO"));
+        println(b(toggle_get(ctx, b"quiet") ? "YES" : "NO"));
 
-        *rc = OK;
+        *status = OK;
 }

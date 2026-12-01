@@ -17,6 +17,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <assert.h>
+#include <stdio.h>
 
 #ifndef SPOSIX_DISK_MAX_TRIES
 #define SPOSIX_DISK_MAX_TRIES 3
@@ -234,50 +235,6 @@ gx_abort(
     abort();
 }
 
-u8*
-gx_itoa(
-    smax i  ,
-    u8  *arr
-) {
-    smax idx = 0;
-    smax start = 0;
-    smax end;
-    u8 *base = arr;
-
-    umax u;
-    if (i < 0) {
-        *arr++ = '-';
-        u = (umax)(-(umax)i);
-    } else {
-        u = (umax)i;
-    }
-
-    if (u == 0) {
-        arr[idx++] = '0';
-        arr[idx] = 0;
-        return base;
-    }
-
-    while (u > 0) {
-        arr[idx++] = (u8)('0' + (u % 10));
-        u /= 10;
-    }
-
-    arr[idx] = 0;
-
-    end = idx - 1;
-
-    while (start < end) {
-        u8 tmp = arr[start];
-        arr[start] = arr[end];
-        arr[end] = tmp;
-        start++;
-        end--;
-    }
-
-    return base;
-}
-
 int gx__assert_fail(
     const u8 *expr,
     const u8 *file,
@@ -294,29 +251,11 @@ int gx__assert_fail(
     write(STDERR_FILENO, (const char*) " -> ", 4);
     write(STDERR_FILENO, (const char*) func, strlen((const char*)func));
     write(STDERR_FILENO, (const char*) " at line ", 10);
-    gx_itoa((smax) line, line_buf);
+    sprintf((char *)&line_buf[0], "%d", line);
     write(STDERR_FILENO, (const char*) line_buf, strlen((const char*)line_buf));
     write(STDERR_FILENO, (const char*) "\n", 1);
 
     abort();
-}
-
-smax
-gx_strlen(
-    const u8 *buffer
-) {
-    size_t len = strlen((const char*)buffer);
-    assert(len < SMAX_MAX);
-    return (smax) len;
-}
-
-u8
-gx_streq(
-    const u8 *buffer0,
-    const u8 *buffer1
-) {
-    int res = strcmp((const char*)buffer0, (const char*)buffer1);
-    return (u8) (0 == res);
 }
 
 void
